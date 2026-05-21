@@ -1,0 +1,5 @@
+{
+  // Prose in SKILL.md and references is intentionally not hard-wrapped:
+  // one sentence per line keeps source readable and produces clean diffs.
+  "MD013": false
+}
