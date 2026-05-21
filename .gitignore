@@ -1,0 +1,12 @@
+# Salesforce CLI / IDE local state (regenerated automatically — not source)
+.sfdx/
+.sf/
+.localdevserver/
+deploy-options.json
+
+# Logs and OS/editor noise
+*.log
+.DS_Store
+
+# Node (markdownlint and other tooling run via npx)
+node_modules/
