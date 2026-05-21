@@ -20,7 +20,7 @@ Apex exceptions propagate up the call stack until caught. Because triggers chain
 9. **Budget async governor limits before reaching for Queueable.** You can exhaust the allocation, and you cannot `try/catch` a governor-limit exception — that's worse than the cascading failure you were avoiding.
 10. **Handle exceptions by runtime context, not statically.** The same code should behave differently at the top of the stack vs. nested several triggers deep.
 11. **At the top of the stack, let the exception surface to the UI; nested, log-and-contain** so an unrelated parent operation isn't undone. Track trigger depth (a simple static stack) so a handler can tell whether it's the originating process.
-12. **Never truly swallow an exception** (catch + do nothing). At minimum log it.
+12. **Never truly swallow an exception** (catch + do nothing). At minimum log it — via a logging framework (e.g. Nebula Logger) where one exists, or, when none is installed, an error-level `System.debug(LoggingLevel.ERROR, ...)` with a TODO is the accepted stopgap. A *contained* catch (log, don't rethrow) is the right shape for an independent side effect that must not roll back the user's action; an *atomic* catch rethrows after `rollback`.
 13. **Let requirements drive the architecture** — don't force a process into triggers just because triggers are familiar.
 
 ## Patterns

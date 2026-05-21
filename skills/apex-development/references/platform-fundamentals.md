@@ -59,6 +59,17 @@ Salesforce executes many things more than once: async retries, platform-event/CD
 - `private static Map` fields as transaction-scoped caches to avoid duplicate queries within one execution; lazy-init on first access.
 - Enums over string constants (`UPPER_SNAKE_CASE`). Extract repeated literals into `private static final` constants. `Label.` for user-facing strings. Custom Metadata for configurable values (thresholds, mappings, flags). Never emit HTML-escaped entities (`&#39;`) in Apex string literals — use `'`.
 
+## Common platform gotchas
+
+High-frequency traps that pass review by eye but fail at runtime:
+
+- **`OwnerId` may be a Queue.** `Lead`/`Case` owners can be Queues, but `Task`/`Event` `OwnerId` rejects a Queue Id and the insert throws. Guard (skip or route to a user) before assigning an owner copied from another record.
+- **Mixed DML.** Setup objects (`User`, `Group`, `PermissionSet`…) and non-setup objects can't be DML'd in the same transaction (`MIXED_DML_OPERATION`); isolate via async or `System.runAs` in tests.
+- **Set fields on the triggering record in a `before` context** — no extra DML needed. Doing it in `after` requires another update (and risks recursion).
+- **`LimitException` can't be caught/handled** — budget limits; never rely on `try/catch` around governor limits.
+- **`SObjectException` on unqueried fields.** Reading a field not in the `SELECT` throws at access time — query exactly the fields you read.
+- **Null vs empty from the platform:** `Map.get(missingKey)` returns `null`; SOQL returns an empty list (never `null`) when no rows match.
+
 ## Metadata files
 
 Every class/trigger needs its `*-meta.xml`. Default API version `66.0` (or higher) unless the project specifies otherwise:

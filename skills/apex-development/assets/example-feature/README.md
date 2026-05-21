@@ -48,8 +48,29 @@ Identical boilerplate per artifact (`*.cls-meta.xml` / `*.trigger-meta.xml`); bu
 </ApexClass>
 ```
 
+## Two handler shapes — pick deliberately
+
+This example's handler is the **atomic** shape: the contract creation shares the user's transaction, so on failure it rolls back and **rethrows** (the close fails too). Use it only when the side effect genuinely *belongs* to the triggering action.
+
+Most after-trigger side effects are **independent** (a follow-up task, a notification, a sync). Those should be **contained**, not atomic — a failure must not roll back the user's action:
+
+```apex
+// Contained variant: the side effect is independent of the triggering action.
+try {
+    new ClosedOpportunities().createDraftContracts(targets);
+} catch (Exception e) {
+    // Log and CONTAIN — do not rethrow, or you'd roll back the user's update.
+    // With a logging framework: Logger.error('...', e); Logger.saveLog();
+    // Stopgap when no framework is installed (never an empty catch):
+    System.debug(LoggingLevel.ERROR, 'Follow-up failed: ' + e.getMessage());
+}
+```
+
+Decide which shape applies (see `triggers-and-boundaries.md`); under heavy bulk or true independence, escalate the contained variant to a Queueable with a logger and re-query.
+
 ## What to vary per real feature
 
 - The **state** that matters (here, `StageName = 'Closed Won'`) — model other meaningful states as their own classes (`PartnershipOpportunities`, `ClosedCases`), constructor-filtered.
-- Whether the side effect is **atomic** with the trigger (savepoint here) or an **independent** process to isolate asynchronously — see `triggers-and-boundaries.md`.
+- Whether the side effect is **atomic** (rethrow) or **independent** (contain, or isolate asynchronously) — see the two shapes above and `triggers-and-boundaries.md`.
 - Whether the work should be **Apex at all** vs Flow/declarative — see `class-type-playbook.md`.
+- Platform traps for the fields you touch (e.g. `OwnerId` may be a Queue) — see "Common platform gotchas" in `platform-fundamentals.md`.

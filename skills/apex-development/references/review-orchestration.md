@@ -4,7 +4,7 @@ How to review Apex written by a human or another agent. The reviewer's job is to
 
 ## Procedure
 
-1. **Establish scope and intent.** Get the diff (`git diff`, a PR, or named files) and the *intended behavior*. A review without knowing what the code was supposed to do can only catch mechanical issues. Note the project's existing conventions — judge the change against them (source precedence rule 3 in `SKILL.md`).
+1. **Establish scope and intent.** Get the diff (`git diff`, a PR, or named files) and the *intended behavior*. A review without knowing what the code was supposed to do can only catch mechanical issues. Note the project's existing conventions — judge the change against them (source precedence rule 3 in `SKILL.md`). If you only have a bare snippet with no stated intent, review it mechanically against the platform/safety rules, **state your assumed intent**, and note that a complete review needs the surrounding code and tests.
 2. **Read the change in context**, not just the diff hunks — open the surrounding class and its tests. A line can be correct in isolation and wrong in context (e.g. SOQL added inside a method that a loop calls).
 3. **Run the layered checklist** below, top to bottom. For a large diff, dispatch parallel sub-reviews (one pass each for: trigger boundaries/atomicity; security + governor limits; tests; design/architecture) and merge the findings — this protects context and parallelizes.
 4. **Classify each finding** with the severity rubric. Anchor it: `file:line` → what's wrong → which principle (cite the reference) → the fix.
@@ -18,7 +18,7 @@ How to review Apex written by a human or another agent. The reviewer's job is to
 - **Minor** — smaller improvement: a name that doesn't reveal intent, a guard clause that would flatten nesting, a magic number, an unnecessary `?.`.
 - **Nit** — pure style/preference. Mark as such; don't let nits bury real issues.
 
-Always separate *correctness/safety* from *design polish* in the report.
+Always separate *correctness/safety* from *design polish* in the report. A missing-or-failing-tests defect is a **Blocker** — list it under Blockers (don't bury it in the Tests section); use the Tests section to elaborate on coverage gaps.
 
 ## Anti-pattern lookup (fast scan)
 

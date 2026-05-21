@@ -1,6 +1,6 @@
 ---
 name: apex-development
-description: Author, refactor, and review Salesforce Apex to a professional software-design standard. Use whenever creating, changing, or reviewing Apex (.cls, .trigger, .apex), Apex tests, triggers, SOQL/DML, async jobs (Queueable/Batch/Schedulable), @AuraEnabled controllers or @RestResource endpoints, or when orchestrating a review of Apex written by a human or another agent. Applies the Apex Well-Architected Framework (awaf.dev) — screaming architecture, naming, modularity, coupling/cohesion, OOP, SOLID/DRY/YAGNI, dependency injection, trigger boundaries, and fast tests with database mocking — plus Salesforce platform fundamentals (governor limits, bulkification, sharing/CRUD/FLS security, test data factories).
+description: Author, refactor, and review Salesforce Apex to a professional software-design standard. Use whenever creating, changing, or reviewing Apex (.cls, .trigger, .apex), Apex tests, triggers, SOQL/DML, async jobs (Queueable/Batch/Schedulable), @AuraEnabled controllers or @RestResource endpoints, or when orchestrating a review of Apex written by a human or another agent. Applies the Apex Well-Architected Framework (awaf.dev) — screaming architecture, naming, modularity, coupling/cohesion, OOP, SOLID/DRY/YAGNI, dependency injection, trigger boundaries, and fast tests with database mocking — plus Salesforce platform fundamentals (governor limits, bulkification, sharing/CRUD/FLS security, test data factories). Not for LWC/Jest tests, Visualforce markup, or non-Apex metadata.
 license: Proprietary
 metadata:
   author: catalandres
@@ -34,9 +34,9 @@ Do these in order. If a step is blocked by missing context, stop and ask. If a s
 
 1. **Understand the request and the org.** Identify the business goal, target object(s), and whether this is net-new or a refactor. Scan the codebase for existing conventions: layering style, trigger framework, logging utility, test data factory, package boundaries (sfdx folders). Match what is already there.
 2. **Confirm Apex is the right tool, then choose the smallest correct design.** First check whether this should be Apex at all vs Flow/declarative (`references/class-type-playbook.md` → "Should this be Apex at all?"); prefer the lowest-code option that fully meets the requirement. Then pick the class type there. Default architecture is the **Apex Well-Architected Framework** (`references/architecture-awaf.md`): organize by feature folder, build business logic inside-out (invocation-agnostic), keep trigger handlers as thin routers, model meaningful *states* as classes. Do not reach for a pattern the requirement doesn't justify.
-3. **Write the code against the design rules.** Apply the quick-reference rules below; load the relevant `references/` file for any area you're actively working in. Honor every **Non-negotiable platform rule**.
+3. **Write the code against the design rules.** Apply the quick-reference rules below; load the relevant `references/` file for any area you're actively working in. Honor every **Non-negotiable platform rule**. Use the complete worked feature in `assets/example-feature/` as the structural template.
 4. **Write the tests.** Tests are mandatory to deploy and are part of the deliverable. Follow `references/testing-and-mocking.md`: behavior-based tests, fast unit tests + at least one happy-path integration test, `Assert` class, bulk (200/251+), negative paths, mock boundaries. Use the templates in `assets/`.
-5. **Self-review before reporting.** Run the Review checklist (`references/review-orchestration.md`) against your own output. Then run static analysis and tests if the tooling is available (`sf code-analyzer run`, `sf apex run test`), remediate, and re-run.
+5. **Self-review before reporting.** Run the Review checklist (`references/review-orchestration.md`) against your own output. Then verify: run `scripts/validate.sh` from the project root (it runs Code Analyzer + Apex tests and prints the report block), or the underlying `sf code-analyzer run` / `sf apex run test` directly. Remediate and re-run.
 6. **Report** using the Author output format below.
 
 ## Mode B — Review orchestration workflow
@@ -44,7 +44,7 @@ Do these in order. If a step is blocked by missing context, stop and ask. If a s
 Use this when asked to review Apex (a PR, a diff, a file, or another agent's output). Full procedure, severity rubric, and how to fan out to specialized reviewers are in **`references/review-orchestration.md`**. In short:
 
 1. **Establish scope and intent.** What changed, and what was it *supposed* to do? Get the diff (`git diff`), the target behavior, and the project's conventions.
-2. **Run the layered checklist.** Walk the consolidated checklist in `references/review-orchestration.md`, which indexes into every topic reference. For large diffs, dispatch parallel sub-reviews (e.g. one pass for trigger boundaries/atomicity, one for tests, one for security/governor limits) and merge findings.
+2. **Run the layered checklist.** Start with the anti-pattern lookup table in `references/review-orchestration.md` for a fast first pass, then walk the consolidated checklist there (it indexes into every topic reference). For large diffs, dispatch parallel sub-reviews (e.g. one pass for trigger boundaries/atomicity, one for tests, one for security/governor limits) and merge findings.
 3. **Classify and prioritize.** Tag each finding **Blocker / Major / Minor / Nit**, anchored to a concrete principle (cite the reference) and a fix. Separate *correctness/safety* defects from *design* improvements — don't drown a real bug in style notes.
 4. **Verify, don't assume.** A finding should point at a line and explain the failure mode. Confirm the cited API/field exists before recommending it.
 5. **Report** using the Review output format below.
@@ -66,7 +66,7 @@ These are correctness/safety constraints. If generated code would break one, sto
 | Never swallow an exception (catch + do nothing) — log, rethrow, or handle | Silent failures are undebuggable |
 | Don't put test-awareness in business logic (`Test.isRunningTest()`, force-error flags) | Pollutes production code |
 | Avoid `@future`; use Queueable (+ `System.Finalizer`) | `@future` can't chain/accept sObjects/be called from batch |
-| Avoid `System.debug()` on main code paths; use a logging framework | Evaluates even when logs are off; CPU cost |
+| Avoid `System.debug()` for routine logging on main paths; use a logging framework (an error-level `System.debug` in a `catch` is an acceptable stopgap when none is installed) | Chatter evaluates even when logs are off; CPU cost |
 
 ---
 
@@ -157,7 +157,7 @@ Apply these while writing; open the linked reference when you need depth or exam
 | Picking/shaping a specific class type | `references/class-type-playbook.md` |
 | Reviewing code (human or agent) | `references/review-orchestration.md` |
 
-Templates to start from live in `assets/` (test class, test data factory, DML mocking interface, trigger+handler, state-based domain class).
+Start from `assets/`: a complete worked feature in `assets/example-feature/` (the canonical exemplar — trigger → thin handler → inside-out core → tests, with the feature-folder layout), plus reusable `assets/dml-mocking.cls` and `assets/test-data-factory-template.cls`. `scripts/validate.sh` runs analyzer + tests.
 
 ---
 
