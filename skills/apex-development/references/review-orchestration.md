@@ -20,6 +20,31 @@ How to review Apex written by a human or another agent. The reviewer's job is to
 
 Always separate *correctness/safety* from *design polish* in the report.
 
+## Anti-pattern lookup (fast scan)
+
+Scan the diff for these first — they cover most real findings. `Signal` is what to grep/look for; open the linked reference for the fix rationale.
+
+| Anti-pattern | Signal | Severity | Fix | Ref |
+| --- | --- | --- | --- | --- |
+| SOQL/DML in a loop | `[SELECT`/`insert`/`update` inside `for`/`while` (or in a method a loop calls) | Blocker | Hoist out; collect into a `Map`/`List`, one statement after the loop | `platform-fundamentals.md` |
+| Missing sharing keyword | class decl without `with`/`without`/`inherited sharing` | Blocker | Declare `with sharing` (justify any exception) | `platform-fundamentals.md` |
+| SOQL injection | string-concatenated dynamic SOQL with user input | Blocker | Bind variables; allowlist dynamic names | `platform-fundamentals.md` |
+| Swallowed exception | `catch (...) {}` or catch with only a comment | Blocker | Log, rethrow, or handle; never empty | `null-safety-and-guards.md` |
+| Hardcoded Id / secret | 15/18-char literal Id, API key in code | Blocker | Custom Metadata / Named Credential / `Schema` describe | `platform-fundamentals.md` |
+| Wrong/implicit atomicity | multi-step DML, no savepoint; process split across triggers | Blocker | Decide explicitly; `setSavepoint`/`rollback`; consolidate into one module | `triggers-and-boundaries.md` |
+| `@future` in new code | `@future` annotation | Major | Queueable (+ `Finalizer`) | `platform-fundamentals.md` |
+| Not bulk-safe | logic assuming a single record; per-record DML | Major | Accept/process collections; survive 200+ | `platform-fundamentals.md` |
+| Not idempotent | blind `insert` in retry/async/event path | Major | Upsert by External Id; state guard | `platform-fundamentals.md` |
+| God class | one `XService`/`XDomain` accreting many use cases | Major | Split by feature; model states as classes | `architecture-awaf.md` |
+| Logic welded to `Trigger.new` | core method reads `Trigger.*` directly | Major | Inside-out core takes plain objects; handler routes | `architecture-awaf.md` |
+| Over-engineering | strategy/interface for a stable 2-branch switch; speculative abstraction | Major | Simplify to the smallest correct design (YAGNI) | `design-principles.md` |
+| Test asserts internals | `@TestVisible` private read in assert; no behavior check | Major | Assert observable behavior; bulk + negative paths | `testing-and-mocking.md` |
+| Test-awareness in prod | `Test.isRunningTest()` / force-error flag in business code | Major | Inject a mock at the boundary instead | `testing-and-mocking.md` |
+| Needless Apex | code rebuilding declarative capability | Major | Reconsider Flow/declarative | `class-type-playbook.md` |
+| Positional boolean/flag soup | `method(x, true, false)` at call site | Minor | Enum / options object / fluent builder | `methods-and-abstraction.md` |
+| Defensive null noise | `!= null && != ''`; null-check on self-made list with no `else` | Minor | `String.isBlank`; trust self-made lists; guard params | `null-safety-and-guards.md` |
+| ApexDoc/comment noise | doc that restates the signature; commented-out code | Minor/Nit | Remove; reserve ApexDoc for shared libraries | `comments.md` |
+
 ## Layered checklist
 
 Walk these in order. Each line indexes into a topic reference — open it when a finding needs depth.
